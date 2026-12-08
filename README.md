@@ -26,4 +26,4 @@ plugins/<name>/                   one directory per plugin
 
 ## License
 
-TBD. Third-party notices live in each plugin directory.
+[MIT](LICENSE). Third-party notices live in each plugin directory.
