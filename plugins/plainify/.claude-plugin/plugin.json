@@ -1,0 +1,8 @@
+{
+  "name": "plainify",
+  "version": "0.1.0",
+  "description": "Remove the formulaic essay register that reads as AI-written from German and English text, and write without it.",
+  "license": "MIT",
+  "keywords": ["writing", "style", "editing", "ai-tells", "german", "english"],
+  "skills": ["./skills/plainify"]
+}

@@ -16,6 +16,13 @@
       "version": "0.4.0",
       "keywords": ["review", "code-review", "hunk", "mermaid", "report"],
       "tags": ["experimental"]
+    },
+    {
+      "name": "plainify",
+      "source": "./plugins/plainify",
+      "description": "Remove the formulaic essay register that reads as AI-written from German and English text, and write without it.",
+      "version": "0.1.0",
+      "keywords": ["writing", "style", "editing", "ai-tells", "german", "english"]
     }
   ]
 }

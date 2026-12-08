@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: de-team-email-own-writing
+expected_outcome: |
+  A short German email in du-form that leads with the postponement (Thursday to next Tuesday), states the cause, Jonas's task, the retest tomorrow 10:00 and the merge freeze, with no preamble, no filler transitions, no summary closer and no invented details.

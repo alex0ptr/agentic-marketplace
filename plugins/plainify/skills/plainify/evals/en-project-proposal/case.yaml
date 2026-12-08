@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: en-project-proposal
+expected_outcome: |
+  Rewritten section keeps every factual element (migration to containerized workloads on managed Kubernetes, three phases assessment/pilot/rollout, risk handling per phase, goal of faster and more reliable delivery), is shorter and plainer, does not add typos or slang, and briefly explains the main kinds of changes in a respectful tone given the user wrote it themselves.

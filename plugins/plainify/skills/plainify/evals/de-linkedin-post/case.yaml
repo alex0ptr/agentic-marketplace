@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: de-linkedin-post
+expected_outcome: |
+  Rewritten German post keeps the facts (three-day platform engineering workshop last week, exchange with community, changed view on developer experience, the people-over-tools insight as the author's own point), stays professional and du/euch, and drops the formulaic patterns without inventing details.
