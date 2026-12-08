@@ -1,0 +1,9 @@
+{
+  "name": "annotate-review",
+  "version": "0.4.0",
+  "description": "Review a change and get an HTML review report plus an annotated hunk terminal session.",
+  "license": "MIT",
+  "keywords": ["review", "code-review", "hunk", "mermaid", "report"],
+  "skills": ["./skills/annotate-review"],
+  "metadata": { "stability": "experimental" }
+}

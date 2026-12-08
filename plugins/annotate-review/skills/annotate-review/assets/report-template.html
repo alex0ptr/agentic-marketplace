@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Page shell for scripts/render-report.py, which fills in the language, title and content placeholders. Do not edit by hand per report. -->
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with a sticky TOC on wide screens; tables and diagrams scroll in their own boxes. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2230; --muted: #5b6577; --line: #d9dde5;
+  --accent: #2a5a8c; --accent-soft: #e3ecf6;
+  --ok: #2f7a4f; --ok-soft: #e2f1e8;
+  --warn: #9a6200; --warn-soft: #fbf0d9;
+  --bad: #b3261e; --bad-soft: #fbe4e2;
+  --code-bg: #eef1f5;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa4b5; --line: #2e3643;
+    --accent: #7fb0e3; --accent-soft: #1f2d3e; --ok: #6cc592; --ok-soft: #17291f;
+    --warn: #e8b552; --warn-soft: #2d2412; --bad: #f2a29b; --bad-soft: #3a1c1a;
+    --code-bg: #222a35; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa4b5; --line: #2e3643;
+  --accent: #7fb0e3; --accent-soft: #1f2d3e; --ok: #6cc592; --ok-soft: #17291f;
+  --warn: #e8b552; --warn-soft: #2d2412; --bad: #f2a29b; --bad-soft: #3a1c1a;
+  --code-bg: #222a35; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 16px; line-height: 1.6;
+  padding: 2.5rem max(16px, env(safe-area-inset-right, 0px)) 4rem max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 3rem; }
+nav.toc { position: sticky; top: 1.5rem; align-self: start; font-size: 0.875rem; }
+nav.toc p { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 0.5rem; font-size: 0.75rem; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+nav.toc a.key { color: var(--fg); font-weight: 600; }
+main { min-width: 0; }
+header.top { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin: 0 0 0.5rem; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 700; }
+h2 { font-size: 1.6rem; font-weight: 700; margin: 3rem 0 1rem; scroll-margin-top: 1.5rem; }
+h3 { font-size: 1.15rem; font-weight: 600; margin: 1.75rem 0 0.5rem; }
+p, li { max-width: 72ch; }
+.lede { font-size: 1.1rem; color: var(--muted); margin: 0.75rem 0 0; }
+code { font-family: var(--font-mono); font-size: 0.875em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre.code { font-family: var(--font-mono); font-size: 0.85rem; background: var(--code-bg); padding: 0.75rem 1rem; border-radius: 6px; overflow-x: auto; margin: 0.5rem 0 0; }
+a { color: var(--accent); }
+
+.status { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem; }
+.pill { font-family: var(--font-mono); font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+.pill.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.pill.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.pill.bad { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 1.5rem 0 0; }
+.facts div { background: var(--surface); padding: 0.9rem 1rem; }
+.facts b { display: block; font-family: var(--font-display); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.facts span { color: var(--muted); font-size: 0.85rem; }
+
+/* Reading order: numbered step cards, the visual centre of the report. */
+ol.steps { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.75rem; counter-reset: step; }
+ol.steps > li { max-width: none; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 0.9rem 1.1rem 0.9rem 3.6rem; position: relative; }
+ol.steps > li::before { counter-increment: step; content: counter(step); position: absolute; left: 1rem; top: 0.85rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent); color: var(--surface); font-family: var(--font-display); font-weight: 700; display: grid; place-items: center; }
+ol.steps h3 { margin: 0 0 0.35rem; }
+ol.steps .files { font-size: 0.9rem; margin: 0 0 0.4rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+ol.steps .why { color: var(--muted); margin: 0 0 0.3rem; }
+ol.steps .check { margin: 0; padding-left: 1.1rem; font-size: 0.95rem; }
+ol.steps li.skip { border-left-color: var(--line); opacity: 0.85; }
+ol.steps li.skip::before { background: var(--muted); }
+
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; overflow-x: auto; margin: 1rem 0; }
+.diagram pre.mermaid { margin: 0; background: none; text-align: center; }
+.diagram .cap { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--muted); margin: 0 0 0.5rem; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.compare .diagram { margin: 0; }
+.compare.stacked { grid-template-columns: minmax(0, 1fr); }
+
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.925rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: none; }
+th { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--muted); background: var(--bg); }
+td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+td.muted { color: var(--muted); }
+details { margin: 1rem 0; }
+details > summary { cursor: pointer; color: var(--muted); font-size: 0.925rem; }
+
+.risk { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.risk > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1.1rem; }
+.risk .level { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; display: block; }
+.risk .level.ok { color: var(--ok); } .risk .level.warn { color: var(--warn); } .risk .level.bad { color: var(--bad); }
+.risk p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.95rem; }
+
+/* Recommendations: numbered cards the reader accepts or rejects by number. */
+.recs { display: grid; gap: 0.75rem; margin: 1rem 0; }
+.rec { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1.1rem; }
+.rec .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.rec .id { font-family: var(--font-mono); font-weight: 600; font-size: 1rem; }
+.rec .title { font-weight: 600; }
+.rec .loc { font-size: 0.85rem; margin: 0.25rem 0 0; }
+.rec p { margin: 0.4rem 0 0; }
+.rec .label { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; color: var(--muted); margin-right: 0.35rem; }
+.badge { font-family: var(--font-mono); font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--code-bg); color: var(--muted); white-space: nowrap; }
+.badge.must { background: var(--bad-soft); color: var(--bad); }
+.badge.should { background: var(--warn-soft); color: var(--warn); }
+.badge.could { background: var(--accent-soft); color: var(--accent); }
+.rec.must { border-left: 4px solid var(--bad); }
+.rec.should { border-left: 4px solid var(--warn); }
+.rec.could { border-left: 4px solid var(--accent); }
+
+.note { background: var(--warn-soft); border-radius: 8px; padding: 0.9rem 1.1rem; margin: 1rem 0; }
+.note strong { color: var(--warn); }
+.note.bad { background: var(--bad-soft); }
+.note.bad strong { color: var(--bad); }
+ul.tight { padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+
+.muted { color: var(--muted); }
+.rec .part { margin: 0.5rem 0 0; }
+.rec .part .label { display: block; }
+.rec .part p, .rec .part ul { margin: 0.15rem 0 0; }
+.rec.rejected { opacity: 0.55; }
+.badge.applied { background: var(--ok-soft); color: var(--ok); }
+.badge.rejected { background: var(--code-bg); color: var(--muted); text-decoration: line-through; }
+
+@media (max-width: 900px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  nav.toc { position: static; border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+  nav.toc ol { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+  .compare { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+{{CONTENT}}
+
+<!--
+  Mermaid loader. Renders locally (file://) with a pinned mermaid. In an Artifact the platform
+  injects its own mermaid runtime, which claims the <pre class="mermaid"> blocks first; this
+  loader then finds nothing unclaimed and does nothing.
+-->
+<script type="module">
+  const blocks = [...document.querySelectorAll('pre.mermaid')]
+    .filter((el) => !el.hasAttribute('data-claude-mermaid-claimed'));
+  if (blocks.length) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@12.4.0/dist/mermaid.esm.min.mjs');
+    const dark = document.documentElement.dataset.theme === 'dark' ||
+      (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    const css = getComputedStyle(document.documentElement);
+    mermaid.initialize({
+      startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {
+        darkMode: dark,
+        background: css.getPropertyValue('--surface').trim(),
+        primaryColor: css.getPropertyValue('--accent-soft').trim(),
+        primaryTextColor: css.getPropertyValue('--fg').trim(),
+        primaryBorderColor: css.getPropertyValue('--accent').trim(),
+        lineColor: css.getPropertyValue('--muted').trim(),
+        textColor: css.getPropertyValue('--fg').trim(),
+        edgeLabelBackground: css.getPropertyValue('--surface').trim(),
+        clusterBkg: 'rgba(127,127,127,0.06)',
+        fontFamily: css.getPropertyValue('--font-body').trim(),
+      },
+    });
+    await mermaid.run({ nodes: blocks });
+  }
+</script>
+</body>
+</html>

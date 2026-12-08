@@ -1,0 +1,163 @@
+# Example report for scripts/render-report.py. Copy the structure, not the content.
+# Optional parts: architecture, flows, new_functions, tricky, risk.hotspots, open, appendix.
+lang: en                      # en | de; headings, pills and hunk prefixes follow it
+repo: shop-api
+target: main...feat/item-cache
+date: 2026-12-02
+title: Read-through cache for items
+lede: Item reads now go through Redis with a 60 s TTL, so repeated `GET /items/:id` calls no longer hit Postgres.
+
+facts:
+  blast_radius: medium        # low | medium | high
+  door: two-way               # two-way | one-way
+  files: 7
+  additions: 214
+  deletions: 31
+  pipeline: green             # green | red | running | none | uncommitted
+  # pipeline_detail: unit-tests   # failed job name when red
+  task: SHOP-412              # omit when no task was found
+  hunk: open                  # open | not-started
+
+overview: |
+  Item reads get a read-through cache in front of Postgres. The ticket asks for lower
+  database load on the catalogue page; writes invalidate the cached entry.
+
+  The biggest risk is stale data after a price change, because only `UpdateItem`
+  invalidates the cache and the bulk import does not.
+
+risk:
+  blast_radius_why: Behaviour change in the existing read path used by the catalogue and the checkout.
+  door_why: A revert removes the cache; Redis only holds copies, no data is lost.
+  consumers:
+    - changed: ItemService.Get
+      used_by: internal/checkout/cart.go:58
+      effect: may read a price that is up to 60 s old
+  contracts: New config key `cache.items.ttl` (default 60s).
+  way_back: Revert the merge; flush `item:*` keys or wait 60 s.
+  tests: Cache hit and miss are pinned in `service_test.go`; invalidation on bulk import is not tested.
+  hotspots:                   # hunk "Risk" comments
+    - where: internal/items/import.go:91
+      text: Bulk import writes prices without invalidating the cache.
+
+domain:
+  changes:
+    - behaviour: Item detail read
+      before: always from Postgres
+      after: from Redis, Postgres on miss
+  concepts:
+    - term: Read-through cache
+      meaning: The service reads the cache first and fills it from the database on a miss.
+      where: internal/items/cache.go
+
+architecture:
+  layout: compare             # compare (side by side) | stacked
+  before: |
+    architecture-beta
+        group backend(server)[Backend]
+        service api(server)[API] in backend
+        service db(database)[Postgres] in backend
+        api:R -["SQL"]-> L:db
+  after: |
+    architecture-beta
+        group backend(server)[Backend]
+        service api(server)[API] in backend
+        service cache(disk)[Redis (new)] in backend
+        service db(database)[Postgres] in backend
+        api:R -["read-through"]-> L:cache
+        cache:R -["SQL on miss"]-> L:db
+  text: The cache sits between the service and the repository; handlers are unchanged.
+
+flows:
+  - title: Read an item
+    after: |
+      sequenceDiagram
+          participant A as API
+          participant R as Redis
+          participant D as Postgres
+          A->>R: get item:42
+          alt hit
+              R-->>A: item
+          else miss
+              A->>D: SELECT ... WHERE id = 42
+              A->>R: set item:42 (ttl 60s)
+          end
+    notes:
+      - A Redis outage falls back to Postgres and logs a warning.
+
+files:
+  key:
+    - path: internal/items/service.go
+      role: entry point
+      change: Get reads through the cache
+      add: 38
+      del: 9
+    - path: internal/items/cache.go
+      role: new
+      change: Redis wrapper with TTL
+      add: 96
+      del: 0
+  mechanical:
+    - path: go.sum
+      kind: lockfile
+      add: 12
+      del: 0
+
+new_functions:
+  - name: itemKey
+    where: internal/items/cache.go:14     # definition; adds a hunk "New" comment
+    called_from:
+      - internal/items/cache.go:31
+      - internal/items/service.go:52
+    why: One place for the key format, shared by read and invalidate.
+
+tricky:
+  - where: internal/items/cache.go:44
+    text: "`SetNX` instead of `Set`: two concurrent misses must not overwrite a newer value."
+
+reading_order:
+  intro: Start at the service, follow the read into the cache, then the invalidation.
+  steps:
+    - title: Entry point
+      files: [internal/items/service.go:40-72]
+      why: Shows where the cache is consulted and what happens on a miss.
+      check:
+        - Is the error from Redis handled as a miss?
+    - title: Cache wrapper
+      files: [internal/items/cache.go:10-60]
+      why: TTL, key format and the concurrency guard.
+    - title: Lockfile
+      files: [go.sum]
+      why: Reproducible by `go mod tidy`.
+      skip: true
+
+recommendations:              # numbered automatically: Task, Correctness, Standards
+  task: []                    # null (or omit) when no task was found: "axis skipped"
+  correctness:
+    - weight: must            # must | should | could
+      kind: hard              # hard | judgement
+      title: Bulk import leaves stale prices in the cache
+      where: internal/items/import.go:91
+      problem: Import updates 5 000 prices; for 60 s the catalogue shows the old ones.
+      change: |
+        Invalidate after each batch:
+        ```go
+        cache.DeleteMany(ctx, ids)
+        ```
+      # status: applied       # applied | rejected, set after the reviewer decided
+  standards:
+    - weight: could
+      kind: judgement
+      title: possible Primitive Obsession for the TTL
+      where: internal/items/cache.go:9
+      problem: The TTL travels as a bare `int` of seconds.
+      change: Use `time.Duration`.
+
+open:
+  blockers: []
+  questions:
+    - Should the checkout bypass the cache for prices?
+
+appendix:
+  decisions:
+    - decision: TTL 60 s
+      rationale: Ticket accepts up to one minute of staleness.

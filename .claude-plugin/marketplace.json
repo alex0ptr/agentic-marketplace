@@ -1,0 +1,21 @@
+{
+  "name": "alex0ptr",
+  "owner": {
+    "name": "alex0ptr"
+  },
+  "metadata": {
+    "description": "Personal Claude Code plugins.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "annotate-review",
+      "displayName": "annotate-review (Experimental)",
+      "source": "./plugins/annotate-review",
+      "description": "Review a change and get an HTML review report plus an annotated hunk terminal session.",
+      "version": "0.4.0",
+      "keywords": ["review", "code-review", "hunk", "mermaid", "report"],
+      "tags": ["experimental"]
+    }
+  ]
+}
